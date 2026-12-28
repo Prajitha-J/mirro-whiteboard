@@ -15,8 +15,11 @@ COPY apps/server apps/server
 RUN cd apps/server && npm run build
 
 FROM node:20-bookworm-slim AS runtime
+# install.sh's current release artifact is .tar.zst, not .tgz, so zstd must
+# be present before running it (its own error message says as much if it's
+# missing: "This version requires zstd for extraction").
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl ca-certificates \
+    && apt-get install -y --no-install-recommends curl ca-certificates zstd \
     && curl -fsSL https://ollama.com/install.sh | sh \
     && apt-get purge -y curl \
     && rm -rf /var/lib/apt/lists/*
