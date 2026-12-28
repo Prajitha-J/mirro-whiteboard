@@ -15,6 +15,9 @@ if ! ollama list | grep -q "${OLLAMA_MODEL:-gemma2:2b}"; then
   ollama pull "${OLLAMA_MODEL:-gemma2:2b}"
 fi
 
+echo "Running database migrations..."
+node dist/db/migrate.js
+
 node dist/index.js &
 NODE_PID=$!
 
