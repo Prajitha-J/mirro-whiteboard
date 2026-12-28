@@ -44,7 +44,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 const server = createServer(app);
 createWsServer(server);
 
-server.listen(env.port, () => {
+server.listen(env.port, "0.0.0.0", () => {
   console.log(`Mirro server listening on :${env.port} (eval hooks: ${env.enableEvalHooks ? "on" : "off"})`);
   startExportCleanupSweep();
 });
