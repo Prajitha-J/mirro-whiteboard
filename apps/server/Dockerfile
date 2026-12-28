@@ -21,11 +21,29 @@ FROM node:20-bookworm-slim AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends curl ca-certificates zstd \
     && curl -fsSL https://ollama.com/install.sh | sh \
-    && apt-get purge -y curl \
     && rm -rf /var/lib/apt/lists/*
+# curl is kept (not purged) deliberately: entrypoint.sh uses it to poll
+# Ollama's readiness before starting Node. Purging it made that check fail
+# silently forever ("curl: command not found"), so Node never started.
+
+# Bake the default model into the image at build time rather than pulling it
+# on every container start. On a slow/shared free-tier instance, a ~1.6GB
+# pull at runtime routinely exceeded Render's deploy health-check timeout,
+# so the Node server never even got a chance to start listening (only
+# Ollama's own port was ever up) — this made every deploy (and every
+# free-tier spin-down/wake cycle) fail or hang.
+RUN ollama serve & SERVER_PID=$! && \
+    for i in $(seq 1 60); do ollama list >/dev/null 2>&1 && break; sleep 1; done && \
+    ollama pull gemma2:2b && \
+    kill $SERVER_PID
 
 WORKDIR /app
 COPY --from=server-build /repo/apps/server/package.json ./package.json
+# npm workspaces hoist most deps to the repo-root node_modules, not
+# apps/server/node_modules (which ends up near-empty) — copy both, root
+# first so the workspace-local one (if anything landed there) takes
+# precedence, matching Node's own resolution order.
+COPY --from=server-build /repo/node_modules ./node_modules
 COPY --from=server-build /repo/apps/server/node_modules ./node_modules
 COPY --from=server-build /repo/apps/server/dist ./dist
 COPY --from=server-build /repo/apps/server/src/db/schema.sql ./dist/db/schema.sql
