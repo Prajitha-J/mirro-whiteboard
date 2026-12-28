@@ -10,7 +10,7 @@ services:
     runtime: docker
     dockerfilePath: ./apps/server/Dockerfile
     dockerContext: .
-    plan: standard
+    plan: free
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
