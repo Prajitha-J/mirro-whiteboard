@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mirro
+      POSTGRES_PASSWORD: mirro
+      POSTGRES_DB: mirro
+    ports:
+      - "5432:5432"
+    volumes:
+      - mirro-postgres:/var/lib/postgresql/data
+
+  # MinIO's public images now require a login to pull (see README's MinIO
+  # note) — this service works once you have access; for local dev without
+  # it, point MINIO_* env vars at any other S3-compatible endpoint instead.
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - mirro-minio:/data
+
+  # LLM observability — traces (incl. token usage) from the Ollama calls in
+  # apps/server/src/ai land here. UI at http://localhost:6006, OTLP HTTP
+  # collector at http://localhost:6006/v1/traces (see PHOENIX_COLLECTOR_ENDPOINT).
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    environment:
+      PHOENIX_ENABLE_AUTH: "false"
+    ports:
+      - "6006:6006"
+      - "4317:4317"
+    volumes:
+      - mirro-phoenix:/mnt/data
+
+volumes:
+  mirro-postgres:
+  mirro-minio:
+  mirro-phoenix:
