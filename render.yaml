@@ -1,0 +1,27 @@
+databases:
+  - name: mirro-db
+    plan: free
+    databaseName: mirro
+    user: mirro
+
+services:
+  - type: web
+    name: mirro
+    runtime: docker
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    plan: standard
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mirro-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ENABLE_EVAL_HOOKS
+        value: "true"
+      - key: OLLAMA_MODEL
+        value: gemma2:2b
+      - key: CLIENT_ORIGIN
+        sync: false
